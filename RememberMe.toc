@@ -1,8 +1,8 @@
-## Interface: 30300
+## Interface: 16001
 ## Title: Remember Me
 ## Notes: Tracks your familiarity with other players based on shared adventures.
 ## Author:
-## Version: 1.0
+## Version: 1.1
 ## DefaultState: enabled
 ## SavedVariables: RememberMeDB, RememberMeDebugDB
 ## OptionalDeps: Details

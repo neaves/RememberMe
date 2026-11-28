@@ -43,6 +43,20 @@ frame:SetScript("OnEvent", function(self, event, ...)
     -- CHAT_MSG_SYSTEM
     local msg = ...
 
+    -- CONFIRMED (2026-11-27, in-game error): CHAT_MSG_SYSTEM's message text is itself a
+    -- Secret Value while in combat on this client -- indexing/matching against it then
+    -- throws ("attempt to index ... a secret string value"). Unlike the aura-read wall
+    -- (RememberMe's aura.lua, permanently blocked regardless of combat timing), this one
+    -- appears to be combat-timing-gated specifically, so there's no point disabling the
+    -- feature outright: just skip this one message. A loot roll whose outcome message
+    -- happens to print while still flagged in-combat is lost (the raw text can't be
+    -- recovered later -- there's nothing to defer to post-combat), but rolls that resolve
+    -- after combat truly ends should still be readable normally.
+    if issecretvalue and issecretvalue(msg) then
+        RememberMe_Debug("lootroll: CHAT_MSG_SYSTEM message was secret (in combat) -- skipped")
+        return
+    end
+
     local item = msg:match(PATTERN_NEED_SELF)
     if item then
         GetRoll(item).myChoice = "need"
@@ -70,9 +84,6 @@ frame:SetScript("OnEvent", function(self, event, ...)
             end
             if roll.myChoice == "need" then
                 RememberMe_AddBadge(winner, "needy", wonItem, "Won a Need roll you also Needed on")
-                if IsPartyLFG() then
-                    RememberMe_AddBadge(winner, "lucky", wonItem, "Won a Need roll over you in an LFG group")
-                end
             end
         end
         activeRolls[wonItem] = nil

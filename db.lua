@@ -44,6 +44,15 @@ function RememberMe_AddBadge(name, badgeType, item, cause)
     })
 end
 
+-- For diagnostics (/rmdebug) and anything that wants to display progress toward a tier
+-- without advancing it.
+function RememberMe_GetProgress(name, progressKey)
+    if not RememberMeDB or not name then return 0 end
+    local record = RememberMeDB[name]
+    if not record or not record.progress then return 0 end
+    return record.progress[progressKey] or 0
+end
+
 function RememberMe_GetBadgeCount(name, badgeType)
     if not RememberMeDB or not name then return 0 end
     local record = RememberMeDB[name]
@@ -54,6 +63,13 @@ end
 -- Increments a named progress counter (e.g. "quests_together") for a character and
 -- awards the corresponding tiered badge (see RememberMe_ProgressTiers) the moment the
 -- counter first reaches a tier's threshold.
+--
+-- Uses `count >= threshold` + an idempotency guard (badge not already awarded), NOT
+-- `count == threshold`. The exact-equality version used to be able to permanently miss a
+-- tier if the counter ever advanced by more than 1 before this ran (e.g. two quests
+-- completing in close succession) -- once count skips past the threshold it can never
+-- equal it again, so the badge would never fire. `>=` with a one-shot guard is immune to
+-- that regardless of how the counter jumps.
 function RememberMe_AdvanceProgress(name, progressKey)
     if not RememberMeDB or not name or name == "" then return end
     if name == UnitName("player") then return end
@@ -67,7 +83,7 @@ function RememberMe_AdvanceProgress(name, progressKey)
 
     for _, tier in ipairs(tiers) do
         local threshold, badgeType = tier[1], tier[2]
-        if count == threshold then
+        if count >= threshold and RememberMe_GetBadgeCount(name, badgeType) == 0 then
             RememberMe_AddBadge(name, badgeType, nil, "Reached " .. threshold .. " " .. progressKey:gsub("_", " "))
         end
     end

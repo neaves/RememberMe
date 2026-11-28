@@ -31,14 +31,8 @@ frame:SetScript("OnEvent", function()
     if not groupTotal or groupTotal <= 0 then return end
 
     -- name -> unit token, so the top-damage tank check below can query UnitGroupRolesAssigned
-    local unitByName = {}
-    for i = 1, GetNumPartyMembers() do
-        local unit = "party" .. i
-        local unitName = UnitName(unit)
-        if unitName and unitName ~= "Unknown" then
-            unitByName[unitName] = unit
-        end
-    end
+    -- (covers raids as well as parties -- see RememberMe_GetUnitByName in RememberMe.lua)
+    local unitByName = RememberMe_GetUnitByName()
 
     local topName, topTotal
     for name in pairs(RememberMe_GetCurrentPartyNames()) do

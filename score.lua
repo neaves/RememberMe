@@ -1,9 +1,22 @@
 RememberMe_Weights = {
+    -- buff_given/buff_received are currently dormant: no code path awards them. The
+    -- client blocks addon code from reading who-cast-this-buff attribution at all (see
+    -- aura.lua, disabled, not loaded by the TOC, kept as a record of why). Left defined
+    -- here rather than deleted in case this ever becomes possible again.
     buff_given     = 5,
     buff_received  = 5,
     party_join     = 10,
     quest_complete = 10,
     boss_kill      = 20,
+    -- Weaker signal than a full quest_complete turn-in -- credited on UNIT_QUEST_LOG_CHANGED
+    -- (objective progress, not just completion), so it can fire many times per quest. Its own
+    -- weight is kept low; RememberMe_InteractionCooldown (300s) is what actually prevents a
+    -- string of kill-credit ticks from inflating score, same throttle every other interaction
+    -- type already relies on.
+    quest_progress = 3,
+    -- Someone offered to resurrect you (RESURRECT_REQUEST) -- a real, attributable act of
+    -- help that doesn't depend on the blocked buff-attribution path (see aura.lua).
+    revived        = 8,
 }
 
 -- Badges: recorded as individually-timestamped instances (see db.lua), and each
@@ -14,15 +27,15 @@ RememberMe_Weights = {
 -- counters under Statistics), reworked here as tiered badges for playing well with
 -- specific people rather than solo milestones.
 RememberMe_Badges = {
-    -- Loot etiquette (negative)
-    leaver = { weight = -15, label = "Leaver",
-        subLabel = "Wasn't there when the LFG dungeon's completion reward popped" },
+    -- Loot etiquette (negative). No "leaver" badge: this client has no Dungeon Finder
+    -- queue, so there's no trustworthy "the run is over, here's who bailed" signal to
+    -- judge absences against (see RememberMe.lua). No "lucky" badge either: that existed
+    -- to soften "needy" for queue-matched strangers specifically -- every group here is
+    -- one you chose to join, so "needy" alone covers it.
     ninja  = { weight = -25, label = "Ninja",
         subLabel = "Needed a BoE item you Greeded" },
     needy  = { weight = -10, label = "Needy",
         subLabel = "Won a Need roll you also Needed on" },
-    lucky  = { weight = 0, label = "Lucky",
-        subLabel = "Won a Need roll over you in an LFG group" },
 
     -- Quests
     questy_1 = { weight = 10, label = "Questy",
@@ -34,7 +47,7 @@ RememberMe_Badges = {
 
     -- Dungeons & Raids
     dungeon_crew_1 = { weight = 15, label = "Dungeon Crew",
-        subLabel = "Cleared an LFG dungeon together" },
+        subLabel = "Cleared a dungeon together" },
     dungeon_crew_2 = { weight = 40, label = "Dungeon Crew II: Regulars",
         subLabel = "The bartender at the dungeon entrance knows your order" },
     dungeon_crew_3 = { weight = 100, label = "Dungeon Crew III: Ride or Die",

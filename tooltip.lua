@@ -27,13 +27,23 @@ end
 
 local MAX_TOOLTIP_BADGES = 3
 
-GameTooltip:HookScript("OnTooltipSetUnit", function(self)
+-- CONFIRMED (2026-11-27, in-game error): GameTooltip:HookScript("OnTooltipSetUnit", ...)
+-- itself errors on this client ("bad argument #2 to HookScript", only present when this
+-- file loads) -- the classic tooltip-script hook path is gone/broken here. The modern
+-- replacement is TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, fn),
+-- confirmed in use by SocialScoreForever's own tooltip module (same genre addon, already
+-- working on this client) with the HookScript path kept only as a pcall-guarded fallback
+-- for an older client that lacks TooltipDataProcessor. Mirrored here.
+local function OnUnitTooltip(self)
     if InCombatLockdown() then return end
 
     local _, unit = self:GetUnit()
     if not unit then return end
 
     local name = UnitName(unit)
+    -- UnitName can return an opaque Secret Value in some contexts on this client; if so,
+    -- issecretvalue() lets us detect it (direct comparison/printing of a secret is unsafe).
+    if issecretvalue and issecretvalue(name) then return end
     if not name or name == "Unknown" then return end
     if name == UnitName("player") then return end
 
@@ -75,4 +85,11 @@ GameTooltip:HookScript("OnTooltipSetUnit", function(self)
     if (score and score ~= 0) or #badgeParts > 0 then
         self:Show()
     end
-end)
+end
+
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
+    and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Unit then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnUnitTooltip)
+elseif GameTooltip and GameTooltip.HookScript then
+    pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", OnUnitTooltip)
+end

@@ -23,7 +23,11 @@ frame:RegisterEvent("CHAT_MSG_INSTANCE_CHAT")
 frame:RegisterEvent("CHAT_MSG_INSTANCE_CHAT_LEADER")
 
 frame:SetScript("OnEvent", function(self, event, msg, sender)
+    -- See lootroll.lua: chat message text (and plausibly the sender name) can be a
+    -- Secret Value while in combat on this client. Guard both before any string op.
+    if issecretvalue and (issecretvalue(msg) or issecretvalue(sender)) then return end
     if not sender or sender == "" or sender == UnitName("player") then return end
+    if not msg then return end
 
     local now = time()
 
