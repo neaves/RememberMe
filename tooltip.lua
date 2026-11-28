@@ -35,6 +35,14 @@ local MAX_TOOLTIP_BADGES = 3
 -- working on this client) with the HookScript path kept only as a pcall-guarded fallback
 -- for an older client that lacks TooltipDataProcessor. Mirrored here.
 local function OnUnitTooltip(self)
+    -- TooltipDataProcessor.AddTooltipPostCall fires for EVERY tooltip rendering Unit
+    -- data, not just the frame literally named GameTooltip -- confirmed to cause a real
+    -- infinite-recursion client lockup in GearMe's equivalent Item-type hook (2026-11-28)
+    -- when it fired against that addon's own private scanning tooltip. RememberMe doesn't
+    -- currently create any private Unit-data tooltip itself, so this isn't known to be
+    -- actively triggered here -- but the guard is free, and protects against any other
+    -- addon's private unit tooltip (or a future RememberMe one) doing the same.
+    if self ~= GameTooltip then return end
     if InCombatLockdown() then return end
 
     local _, unit = self:GetUnit()
